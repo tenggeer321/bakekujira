@@ -72,7 +72,7 @@ class AppConfig(BaseModel):
     rss: RssConfig
     timezone: str = Field(default="Asia/Shanghai", min_length=1)
     target_resolution: str = Field(default="1080x1920")
-    news_count: int = Field(default=NEWS_COUNT, ge=1)
+    news_count: int = Field(default_factory=lambda: NEWS_COUNT)
     enabled: EnabledConfig = Field(default_factory=EnabledConfig)
     retry: RetryConfig = Field(default_factory=RetryConfig)
     timeout_seconds: int = Field(default=30, gt=0)

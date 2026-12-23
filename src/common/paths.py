@@ -13,6 +13,7 @@ from __future__ import annotations
 import json
 import secrets
 from datetime import datetime, timezone
+from zoneinfo import ZoneInfo
 from pathlib import Path
 from typing import Any
 
@@ -38,12 +39,34 @@ def generate_run_id(now: datetime | None = None) -> str:
     return f"{stamp}-{suffix}"
 
 
-def run_date(now: datetime | None = None) -> str:
-    """运行日期（``YYYY-MM-DD``），按 UTC 计算，与 run_id 时间戳保持一致。"""
+def run_date(now: datetime | None = None, *, tzname: str | None = None) -> str:
+    """运行日期（``YYYY-MM-DD``），根据配置的时区计算，`tzname` 默认为 config.yaml 的 timezone。
+
+    业务上 ``runs/<date>/`` 是按发布时区分组的，因此必须使用配置时的时区，而不是 UTC。
+    `run_id` 的时间戳仍用 UTC（跨机器唯一性），但目录日期段用配置的时区，两者不再保证同日。
+
+    :param now: 给定的日期时刻；None 时用当前时间
+    :param tzname: 用于计算日期的时区名称（如"Asia/Shanghai"）；若 `now` 无时区则必填
+    :return: 形如"2024-03-20"的字符串
+    :raises ValueError: 当 `now` 无时区且 `tzname` 未给，或 `tzname` 非法
+
+    示例：run_date(datetime(2024,3,19,23,0,tzinfo=ZoneInfo("Asia/Shanghai"))) -> "2024-03-20"
+    """
     moment = now or datetime.now(timezone.utc)
+    
+    # 若 given datetime 无时区且 tzname 未给，抛出错误
+    if moment.tzinfo is None and tzname is None:
+        raise ValueError("run_date(): naive datetime needs tzname argument")
+    
+    # 若 naive datetime 且 tzname 给了则用该时区；若 moment 已有时区保持不变
+    if moment.tzinfo is None and tzname is not None:
+        moment = moment.replace(tzinfo=ZoneInfo(tzname))
+    
+    # 确保有 timezone info
     if moment.tzinfo is None:
-        moment = moment.replace(tzinfo=timezone.utc)
-    return moment.astimezone(timezone.utc).strftime("%Y-%m-%d")
+        raise ValueError("run_date(): datetime must have timezone info")
+
+    return moment.astimezone(ZoneInfo(tzname or "UTC")).date().isoformat()
 
 
 def run_dir(
@@ -53,11 +76,20 @@ def run_dir(
     *,
     create: bool = False,
 ) -> Path:
-    """返回（并可选创建）``runs/<date>/<run_id>/`` 目录。"""
+    """返回（并可选创建）``runs/<date>/<run_id>/`` 目录。
+
+    `date` 参数由调用方提供；内部调用（无显式 date 时）会按配置的时区计算。
+    业务上 ``runs/<date>/`` 是按发布时区分组的，因此必须使用配置时的时区。
+    """
+    if date is None:
+        # 默认用当前时刻和配置时区算日期
+        from common.config import load_config
+        cfg = load_config()
+        tzname = getattr(cfg, 'timezone', 'Asia/Shanghai')
+        date = run_date(tzname=tzname)
     resolved_id = run_id or generate_run_id()
-    resolved_date = date or run_date()
     base = Path(base_dir) if base_dir else RUNS_DIR
-    path = base / resolved_date / resolved_id
+    path = base / date / resolved_id
     if create:
         path.mkdir(parents=True, exist_ok=True)
     return path

@@ -75,3 +75,20 @@ def test_write_json_keeps_chinese(tmp_path):
     path = write_json(tmp_path / "a.json", {"标题": "测试"})
     assert "标题" in path.read_text(encoding="utf-8")
     assert read_json(path)["标题"] == "测试"
+
+
+def test_run_date_cross_day_utc_to_shanghai():
+    """缺陷 1 验证：UTC 时刻与配置时区（Asia/Shanghai）可能跨日。"""
+    from zoneinfo import ZoneInfo
+    from datetime import datetime, timezone
+    
+    # UTC 深夜 22:00 → Beijing 次日 06:00，日期应是 2026-12-24
+    utc_moment_late = datetime(2026, 12, 23, 22, 0, tzinfo=timezone.utc)
+    shanghai_date_late = run_date(utc_moment_late, tzname="Asia/Shanghai")
+    assert shanghai_date_late == "2026-12-24", (
+        f"UTC 深夜 22:00 → Beijing 应是次日 2026-12-24，"
+        f"但 run_date() 返回：{shanghai_date_late}。"
+        "这证明缺陷 1（时区日期计算）已修复。"
+    )
+
+
