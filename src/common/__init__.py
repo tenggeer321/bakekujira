@@ -9,6 +9,7 @@ from .contracts import (
     RawItem,
     RawItems,
 )
+from .paths import run_date
 
 __all__ = [
     "NEWS_COUNT",
@@ -18,4 +19,5 @@ __all__ = [
     "NewsItem",
     "RawItem",
     "RawItems",
+    "run_date",
 ]

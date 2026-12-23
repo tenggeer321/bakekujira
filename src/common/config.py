@@ -72,10 +72,21 @@ class AppConfig(BaseModel):
     rss: RssConfig
     timezone: str = Field(default="Asia/Shanghai", min_length=1)
     target_resolution: str = Field(default="1080x1920")
-    news_count: int = Field(default_factory=lambda: NEWS_COUNT)
+    news_count: int = Field(
+        default_factory=lambda: NEWS_COUNT,
+        description=f"新闻条数，必须等于 contracts.NEWS_COUNT（{NEWS_COUNT}）",
+    )
     enabled: EnabledConfig = Field(default_factory=EnabledConfig)
     retry: RetryConfig = Field(default_factory=RetryConfig)
     timeout_seconds: int = Field(default=30, gt=0)
+
+    @field_validator("news_count")
+    @classmethod
+    def _check_news_count(cls, value: int) -> int:
+        """news_count 必须与数据契约的 NEWS_COUNT 一致。"""
+        if value != NEWS_COUNT:
+            raise ValueError(f"news_count 必须等于 {NEWS_COUNT}，当前为 {value}")
+        return value
 
     @field_validator("target_resolution")
     @classmethod
@@ -149,11 +160,11 @@ def load_config(config_path: str | Path | None = None) -> AppConfig:
     """读取并校验 ``config.yaml``。"""
     path = Path(config_path) if config_path else DEFAULT_CONFIG_PATH
     if not path.exists():
-        raise FileNotFoundError(f"配置文件不存在: {path}")
+        raise FileNotFoundError(f"配置文件不存在：{path}")
 
     raw = yaml.safe_load(path.read_text(encoding="utf-8"))
     if not isinstance(raw, dict):
-        raise ValueError(f"配置文件格式错误，应为 YAML 映射: {path}")
+        raise ValueError(f"配置文件格式错误，应为 YAML 映射：{path}")
     return AppConfig.model_validate(raw)
 
 

@@ -1,0 +1,4 @@
+rss:
+  feeds:
+    - https://example.com/rss
+news_count: 3
