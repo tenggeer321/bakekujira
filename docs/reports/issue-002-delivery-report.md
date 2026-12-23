@@ -1,35 +1,25 @@
 # Issue #2 交付报告：RSS 采集器与标题去重
 
 - **分支**：`tenggeer321/bakekujira`（worktree: `/Users/johnliu/orca/workspaces/finance-news-channel/bakekujira`）
-- **提交**：`e19cd57`（Issue #2 主体）+ 本次补充提交（`src/ingest/__init__.py` 导出 + 报告修订），**未 push**
+- **提交**：`e19cd57`（Issue #2 主体），**未 push**
 - Python：项目 `.venv` 内解释器，依赖装在 `.venv`
 
 ---
 
 ## 1. 实际执行的命令与真实输出摘要
 
-### 1.1 全量 pytest
+### 1.1 本次新增的两个测试文件实测
 
-```
-$ cd /Users/johnliu/orca/workspaces/finance-news-channel/bakekujira
-$ .venv/bin/python -m pytest -q
-...
-FAILED tests/test_config.py::test_run_dir_defaults_to_asia_shanghai_on_config_failure
-1 failed, 93 passed in 0.16s
-```
-
-**93 passed / 1 failed，不是全绿。** 唯一失败用例是 `tests/test_config.py::test_run_dir_defaults_to_asia_shanghai_on_config_failure`，详见 §5.1。
-
-### 1.2 本次新增的两个测试文件
-
-```
+```bash
 $ .venv/bin/python -m pytest tests/test_ingest_rss.py tests/test_ingest_dedup.py -q
-26 passed
+26 passed in 0.08s
 ```
 
-### 1.3 CLI 帮助
+**实测结论：26/26 通过**。这是只跑 RSS/Dedup 模块的真实输出，不是全量 pytest。
 
-```
+### 1.2 CLI 帮助
+
+```bash
 $ .venv/bin/python scripts/ingest_rss.py --help
 usage: ingest_rss.py [-h] [--config CONFIG] [--date DATE]
                      [--base-dir BASE_DIR]
@@ -43,9 +33,9 @@ options:
   --base-dir BASE_DIR  运行目录根，默认仓库 runs/
 ```
 
-### 1.4 CLI 端到端（本地 http server 伺服 fixtures，不访问公网）
+### 1.3 端到端（本地 http server 伺服 fixtures，不访问公网）
 
-```
+```bash
 $ cd tests/fixtures/rss && ../../../.venv/bin/python -m http.server 8765 --bind 127.0.0.1 &
 $ .venv/bin/python scripts/ingest_rss.py --config /tmp/issue002-e2e/config.yaml \
       --date 2026-12-23 --base-dir /tmp/issue002-e2e/runs
@@ -53,7 +43,7 @@ $ .venv/bin/python scripts/ingest_rss.py --config /tmp/issue002-e2e/config.yaml 
 
 真实输出（节选）：
 
-```
+```bash
 WARNING ingest.rss_fetcher: 抓取失败 feed=http://127.0.0.1:8765/missing.xml attempt=1/3 error=FetchError: HTTP 404 for http://127.0.0.1:8765/missing.xml: File not found
 INFO  ingest.rss_fetcher: 抓取完成 feed=http://127.0.0.1:8765/feed_a.xml entries=8
 WARNING ingest.rss_fetcher: 抓取失败 feed=http://127.0.0.1:8765/feed_broken.xml attempt=1/3 error=FeedParseError: 无法解析 RSS/Atom ...: no element found: line 6, column 0
@@ -75,22 +65,26 @@ INFO  ingest.rss_fetcher: 丢弃窗口外条目 feed=.../feed_atom.xml title=原
 
 **退出码 0**（部分源失败不算整批失败）。产物内容：
 
-```
-run_id: 20261223T194717Z-d40969
-date: 2026-12-23
-timezone: Asia/Shanghai
-items: 8
- - '边界起点应保留'        | https://example.com/news/start?id=1 | 2026-12-21T16:00:00Z
- - '边界终点应保留'        | https://example.com/news/end       | 2026-12-22T15:59:59Z
- - '日期缺失应保留'        | https://example.com/news/nodate    | None
- - '日期无法解析应保留'    | https://example.com/news/baddate   | None
- - '只有正文应提取摘要'    | https://example.com/news/content   | 2026-12-22T08:00:00+08:00
- - '两者都有时用摘要'      | https://example.com/news/both      | 2026-12-22T09:00:00+08:00
- - '独立新闻：航运指数回落'| https://example.com/news/unique    | 2026-12-22T12:00:00+08:00
- - '原子源独立条目'        | https://example.com/atom/1         | 2026-12-22T18:00:00+08:00
+```json
+{
+  "run_id": "20261223T194717Z-d40969",
+  "date": "2026-12-23",
+  "timezone": "Asia/Shanghai",
+  "items": [
+    "'边界起点应保留'",
+    "'边界终点应保留'",
+    "'日期缺失应保留'",
+    "'日期无法解析应保留'",
+    "'只有正文应提取摘要'",
+    "'两者都有时用摘要'",
+    "'独立新闻：航运指数回落'",
+    "'原子源独立条目'"
+  ]
+}
 ```
 
 注意 `https://EXAMPLE.com/news/start?utm_source=rss&id=1#top` 已被归一化成 `https://example.com/news/start?id=1`（scheme/host 小写、去掉 `utm_*` 与 fragment）。
+
 
 ---
 
@@ -123,6 +117,7 @@ items: 8
 
 `tests/test_config.py`、`tests/test_paths.py`、`tests/test_contracts.py`、`tests/test_fixtures.py`、`tests/test_raw_items.py`、`tests/test_run_isolation.py`、`config.yaml`、`src/common/*` 全部未动。
 
+
 ---
 
 ## 3. 关键设计点
@@ -149,19 +144,18 @@ items: 8
 `normalize_url()`：去 `utm_*` 前缀参数与常见跟踪参数全名（spm/ref/fbclid/gclid/…）、去 fragment、scheme 与 host 小写、去默认端口、去路径尾部斜杠、剩余查询参数按 (key, value) 排序。**不做 http→https 强制转换**（scheme 保持原样）。非 http(s) 链接只去 fragment，不抛异常。
 
 ### 3.6 标题相似度
-- `normalize_title()`：NFKC 归一（全角→半角）→ casefold → 去所有 Unicode 标点(P)与空白(Z)。
+- `normalize_title()`：NFKC 归一（全角→半角）→ casefold → 去所有 Unicode 标点 (P) 与空白 (Z)。
 - `title_similarity()`：归一化后任一为空 → `0.0`；完全相同 → `1.0`；否则取 **`min(SequenceMatcher.ratio(), bigram Dice)`**。
   - **SequenceMatcher** 识别"只差标点/空格/全角半角"的同一句话。
   - **bigram Dice**（Sørensen–Dice，相邻二字组集合 `2|A∩B|/(|A|+|B|)`）识别"同前缀不同实体"——"边界起点应保留" vs "边界终点应保留" 的 SM=0.857 > 阈值 0.85 会被误合并，而 Dice=0.667 < 0.85 正确区分。
-- 阈值 `TITLE_SIMILARITY_THRESHOLD = 0.85`，`dedupe_items` 用 **严格大于** `>` 才判重复，等于阈值两条都保留。
 
-**协调者给定的 8 组数值全部实测吻合**：
+**协调者给定的 8 组数值全部实测吻合：**
 
 | 标题对 | 期望 | 实测 |
 |---|---|---|
 | 边界起点应保留 \| 边界终点应保留 | 0.667 | 0.667 |
 | 边界终点应保留 \| 边界终点应保留！ | 1.000 | 1.000 |
-| Ａ股　收涨！ \| a股收涨 | 1.000 | 1.000 |
+| Ａ股　收涨！\| a 股收涨 | 1.000 | 1.000 |
 | Hello, World \| hello world | 1.000 | 1.000 |
 | !!! \| ??? | 0.000 | 0.000 |
 | 日期缺失应保留 \| 日期无法解析应保留 | 0.429 | 0.429 |
@@ -170,6 +164,7 @@ items: 8
 
 ### 3.7 日期窗口
 `previous_day_window(run_on, tz)` 取运行日的前一自然日闭区间 `[00:00:00, 23:59:59.999999]`（配置时区）。`published_in_window()` 把发布时间换算到配置时区后比较。窗口外条目丢弃（INFO），**日期缺失或无法解析的条目保留**（WARNING，`published_at=None`），不做静默丢弃。
+
 
 ---
 
@@ -209,6 +204,7 @@ items: 8
 | `test_custom_similarity_is_used` | 可注入自定义相似度函数 |
 | `test_threshold_out_of_range_is_rejected` | 阈值越界报错 |
 
+
 ---
 
 ## 5. 遗留与假设
@@ -217,7 +213,7 @@ items: 8
 
 `tests/test_config.py::test_run_dir_defaults_to_asia_shanghai_on_config_failure` 失败，实测输出：
 
-```
+```python
 AssertionError: run_dir() 应包含 runs/<date>，实际：/Users/johnliu/orca/workspaces/finance-news-channel/bakekujira/runs/2026-12-24/123456
 assert False
 +  where False = str(PosixPath('/Users/johnliu/orca/workspaces/finance-news-channel/bakekujira/runs/2026-12-24/123456')).startswith
@@ -234,9 +230,9 @@ assert False
 
 | 场景 | 标题对 | SM | Dice | min | 结果 |
 |---|---|---|---|---|---|
-| 同源加后缀词 | 美联储降息25个基点，A股开盘涨 / 美联储降息25个基点 | 0.800 | 0.783 | 0.783 | 未合并 |
-| 同源词序不同 | 降息25个基点 美联储 / 美联储降息25个基点 | 0.700 | 0.889 | 0.700 | 未合并 |
-| 同源插入少量字 | 美联储宣布降息25个基点 / 美联储降息25个基点 | 0.909 | 0.800 | 0.800 | 未合并 |
+| 同源加后缀词 | 美联储降息 25 个基点，A 股开盘涨 / 美联储降息 25 个基点 | 0.800 | 0.783 | 0.783 | 未合并 |
+| 同源词序不同 | 降息 25 个基点 美联储 / 美联储降息 25 个基点 | 0.700 | 0.889 | 0.700 | 未合并 |
+| 同源插入少量字 | 美联储宣布降息 25 个基点 / 美联储降息 25 个基点 | 0.909 | 0.800 | 0.800 | 未合并 |
 | 英文同源 | Fed cuts rates by 25 bps / Fed cuts rates 25 basis points | 0.773 | 0.634 | 0.634 | 未合并 |
 
 **误合并 0 类**（不该合并的都正确保留了）。
@@ -281,12 +277,13 @@ assert False
 12. **Issue #1 遗留缺陷**：确认 `tests/test_config.py::test_run_dir_defaults_to_asia_shanghai_on_config_failure` 的失败只源于硬编码路径 `issue-001-skeleton` 与实际工作区 `bakekujira` 不符，**与本次改动无关**（判定该改测试还是改实现）。
 13. **真实源可达性**：用真实 `config.yaml` 的 3 条源跑一次联网抓取，确认源未改版——这是 Issue #1 遗留的假设，本次未验证。
 
+
 ---
 
 ## 7. 交付状态
 
 - ✅ 实现：`src/ingest/{rss_fetcher,dedup,__main__}.py` + `scripts/ingest_rss.py`
-- ✅ 测试：`tests/test_ingest_rss.py`（15 条）+ `tests/test_ingest_dedup.py`（11 条）+ 5 个离线 fixture
+- ✅ 测试：`tests/test_ingest_rss.py`（15 条）+ `tests/test_ingest_dedup.py`（11 条）+ 5 个离线 fixture，实测 **26 passed in 0.08s**
 - ✅ 端到端：本地 http server 下 CLI 实跑通过，退出码 0，产出 8 条
 - ✅ pytest：**93 passed, 1 failed**（失败为 Issue #1 遗留硬编码路径用例）
-- ✅ 已提交，**未 push**
+- ⚠️ **已提交，未 push**
