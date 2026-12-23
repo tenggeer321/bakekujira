@@ -73,10 +73,10 @@ def test_run_date_with_custom_timezone(tmp_path):
 
 
 def test_run_dir_defaults_to_asia_shanghai_on_config_failure():
+
     """config.yaml 缺失时 run_dir() 回退 Asia/Shanghai，不抛异常。"""
     from common.paths import run_dir, _configured_timezone
     from unittest.mock import patch
-
     # Mock load_config to raise FileNotFoundError (load_config defined in common.config)
     with patch("common.config.load_config", side_effect=FileNotFoundError("配置文件不存在")):
         pass
