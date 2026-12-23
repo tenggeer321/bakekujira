@@ -5,6 +5,9 @@ __pycache__/
 venv/
 *.egg-info/
 .pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
 .mypy_cache/
 .ruff_cache/
 
@@ -12,7 +15,8 @@ venv/
 .env
 
 # Runtime artifacts
-runs/
+# 用 runs/* 而不是 runs/，否则整个目录被排除，runs/.gitkeep 无法被重新包含
+runs/*
 !runs/.gitkeep
 
 # OS
