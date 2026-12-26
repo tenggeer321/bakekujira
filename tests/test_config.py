@@ -82,5 +82,7 @@ def test_run_dir_defaults_to_asia_shanghai_on_config_failure():
         pass
 
     result = run_dir(run_id="123456", date=None)
-    # 断言实际路径包含 /runs/ 和日期目录，而不是直接匹配 /runs/2026-12（因为 base_dir=None 时走 RUNS_DIR）
-    assert str(result).startswith("/Users/johnliu/orca/workspaces/finance-news-channel/issue-001-skeleton/runs/2026-"), f"run_dir() 应包含 runs/<date>，实际：{result}"
+    from common.paths import RUNS_DIR, run_date
+    assert str(result).startswith(str(RUNS_DIR))
+    assert result.parent.name == run_date()
+    assert result.name == "123456"
