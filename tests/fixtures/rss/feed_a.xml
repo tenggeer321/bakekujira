@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/">
+  <channel>
+    <title>示例市场</title>
+    <link>https://news.example/</link>
+    <description>离线 fixture，不访问公网</description>
+    <item>
+      <title>边界起点应保留</title>
+      <link>https://EXAMPLE.com/news/start?utm_source=rss&amp;id=1#top</link>
+      <pubDate>Mon, 21 Dec 2026 16:00:00 GMT</pubDate>
+      <description><![CDATA[<p>起点&amp;摘要</p>]]></description>
+    </item>
+    <item>
+      <title>边界终点应保留</title>
+      <link>https://example.com/news/end/</link>
+      <pubDate>Tue, 22 Dec 2026 15:59:59 GMT</pubDate>
+      <description>终点摘要</description>
+    </item>
+    <item>
+      <title>次日零点应丢弃</title>
+      <link>https://example.com/news/next</link>
+      <pubDate>Tue, 22 Dec 2026 16:00:00 GMT</pubDate>
+      <description>不应出现</description>
+    </item>
+    <item>
+      <title>前一日末应丢弃</title>
+      <link>https://example.com/news/before</link>
+      <pubDate>Mon, 21 Dec 2026 15:59:59 GMT</pubDate>
+      <description>不应出现</description>
+    </item>
+    <item>
+      <title>日期缺失应保留</title>
+      <link>https://example.com/news/nodate</link>
+    </item>
+    <item>
+      <title>日期无法解析应保留</title>
+      <link>https://example.com/news/baddate</link>
+      <pubDate>not-a-real-date</pubDate>
+      <description>  hello   world  </description>
+    </item>
+    <item>
+      <title>只有正文应提取摘要</title>
+      <link>https://example.com/news/content</link>
+      <pubDate>Tue, 22 Dec 2026 08:00:00 +0800</pubDate>
+      <content:encoded><![CDATA[<div>正文&nbsp;摘要<script>alert(1)</script></div>]]></content:encoded>
+    </item>
+    <item>
+      <title>两者都有时用摘要</title>
+      <link>https://example.com/news/both</link>
+      <pubDate>Tue, 22 Dec 2026 09:00:00 +0800</pubDate>
+      <description>短摘要</description>
+      <content:encoded>很长的正文不应覆盖摘要</content:encoded>
+    </item>
+  </channel>
+</rss>

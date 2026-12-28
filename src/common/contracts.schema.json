@@ -1,0 +1,332 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "finance-news-channel contracts",
+  "$defs": {
+    "BriefScript": {
+      "$defs": {
+        "NewsItem": {
+          "description": "单条新闻条目。",
+          "properties": {
+            "title": {
+              "description": "新闻标题",
+              "minLength": 1,
+              "title": "Title",
+              "type": "string"
+            },
+            "narration": {
+              "description": "口播稿",
+              "minLength": 1,
+              "title": "Narration",
+              "type": "string"
+            },
+            "image_keywords": {
+              "description": "配图检索关键词",
+              "items": {
+                "type": "string"
+              },
+              "minItems": 1,
+              "title": "Image Keywords",
+              "type": "array"
+            },
+            "source_name": {
+              "description": "来源媒体名",
+              "minLength": 1,
+              "title": "Source Name",
+              "type": "string"
+            },
+            "source_url": {
+              "description": "原文链接，必须是 http/https",
+              "minLength": 1,
+              "title": "Source Url",
+              "type": "string"
+            },
+            "published_at": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "发布时间，可选",
+              "title": "Published At"
+            },
+            "summary": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "摘要，可选",
+              "title": "Summary"
+            },
+            "image_urls": {
+              "description": "已抓取的图片链接，可选",
+              "items": {
+                "type": "string"
+              },
+              "title": "Image Urls",
+              "type": "array"
+            }
+          },
+          "required": [
+            "title",
+            "narration",
+            "image_keywords",
+            "source_name",
+            "source_url"
+          ],
+          "title": "NewsItem",
+          "type": "object"
+        }
+      },
+      "description": "选题与口播稿契约：严格 :data:`NEWS_COUNT` 条。",
+      "properties": {
+        "run_id": {
+          "description": "本次运行标识",
+          "minLength": 1,
+          "title": "Run Id",
+          "type": "string"
+        },
+        "date": {
+          "description": "运行日期 YYYY-MM-DD",
+          "minLength": 1,
+          "title": "Date",
+          "type": "string"
+        },
+        "timezone": {
+          "description": "时区，如 Asia/Shanghai",
+          "minLength": 1,
+          "title": "Timezone",
+          "type": "string"
+        },
+        "news_count": {
+          "default": 5,
+          "description": "新闻条数，必须为 5",
+          "title": "News Count",
+          "type": "integer"
+        },
+        "items": {
+          "description": "必须恰好 5 条新闻",
+          "items": {
+            "$ref": "#/$defs/NewsItem"
+          },
+          "maxItems": 5,
+          "minItems": 5,
+          "title": "Items",
+          "type": "array"
+        }
+      },
+      "required": [
+        "run_id",
+        "date",
+        "timezone",
+        "items"
+      ],
+      "title": "BriefScript",
+      "type": "object"
+    },
+    "AssetManifest": {
+      "$defs": {
+        "ManifestItem": {
+          "description": "单条新闻对应的素材产物。",
+          "properties": {
+            "audio_path": {
+              "description": "配音文件路径",
+              "minLength": 1,
+              "title": "Audio Path",
+              "type": "string"
+            },
+            "audio_duration_sec": {
+              "description": "配音时长（秒），必须大于 0",
+              "exclusiveMinimum": 0,
+              "title": "Audio Duration Sec",
+              "type": "number"
+            },
+            "subtitle_path": {
+              "description": "字幕文件路径",
+              "minLength": 1,
+              "title": "Subtitle Path",
+              "type": "string"
+            },
+            "image_paths": {
+              "description": "图片素材路径列表",
+              "items": {
+                "type": "string"
+              },
+              "title": "Image Paths",
+              "type": "array"
+            },
+            "card_path": {
+              "description": "卡片图路径",
+              "minLength": 1,
+              "title": "Card Path",
+              "type": "string"
+            }
+          },
+          "required": [
+            "audio_path",
+            "audio_duration_sec",
+            "subtitle_path",
+            "image_paths",
+            "card_path"
+          ],
+          "title": "ManifestItem",
+          "type": "object"
+        }
+      },
+      "description": "素材清单契约：条目数与 :class:`BriefScript` 一致。",
+      "properties": {
+        "run_id": {
+          "description": "本次运行标识",
+          "minLength": 1,
+          "title": "Run Id",
+          "type": "string"
+        },
+        "date": {
+          "description": "运行日期 YYYY-MM-DD",
+          "minLength": 1,
+          "title": "Date",
+          "type": "string"
+        },
+        "timezone": {
+          "description": "时区，如 Asia/Shanghai",
+          "minLength": 1,
+          "title": "Timezone",
+          "type": "string"
+        },
+        "total_duration_sec": {
+          "description": "成片总时长（秒），必须大于 0",
+          "exclusiveMinimum": 0,
+          "title": "Total Duration Sec",
+          "type": "number"
+        },
+        "items": {
+          "description": "必须恰好 5 条",
+          "items": {
+            "$ref": "#/$defs/ManifestItem"
+          },
+          "maxItems": 5,
+          "minItems": 5,
+          "title": "Items",
+          "type": "array"
+        }
+      },
+      "required": [
+        "run_id",
+        "date",
+        "timezone",
+        "total_duration_sec",
+        "items"
+      ],
+      "title": "AssetManifest",
+      "type": "object"
+    },
+    "RawItems": {
+      "$defs": {
+        "RawItem": {
+          "description": "采集模块的原始条目（``raw_items.json`` 里的每条）。",
+          "properties": {
+            "title": {
+              "description": "新闻标题",
+              "minLength": 1,
+              "title": "Title",
+              "type": "string"
+            },
+            "url": {
+              "description": "原文链接，必须是 http/https",
+              "minLength": 1,
+              "title": "Url",
+              "type": "string"
+            },
+            "source_name": {
+              "description": "来源媒体名",
+              "minLength": 1,
+              "title": "Source Name",
+              "type": "string"
+            },
+            "published_at": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "发布时间，可选",
+              "title": "Published At"
+            },
+            "summary": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "摘要，可选",
+              "title": "Summary"
+            }
+          },
+          "required": [
+            "title",
+            "url",
+            "source_name"
+          ],
+          "title": "RawItem",
+          "type": "object"
+        }
+      },
+      "description": "采集模块产物：``runs/<date>/<run_id>/raw_items.json``。",
+      "properties": {
+        "run_id": {
+          "description": "本次运行标识",
+          "minLength": 1,
+          "title": "Run Id",
+          "type": "string"
+        },
+        "date": {
+          "description": "运行日期 YYYY-MM-DD",
+          "minLength": 1,
+          "title": "Date",
+          "type": "string"
+        },
+        "timezone": {
+          "description": "时区，如 Asia/Shanghai",
+          "minLength": 1,
+          "title": "Timezone",
+          "type": "string"
+        },
+        "items": {
+          "description": "抓取到的原始条目",
+          "items": {
+            "$ref": "#/$defs/RawItem"
+          },
+          "minItems": 1,
+          "title": "Items",
+          "type": "array"
+        }
+      },
+      "required": [
+        "run_id",
+        "date",
+        "timezone",
+        "items"
+      ],
+      "title": "RawItems",
+      "type": "object"
+    }
+  }
+}

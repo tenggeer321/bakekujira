@@ -1,0 +1,58 @@
+{
+  "run_id": "test-001",
+  "date": "2026-12-27",
+  "timezone": "Asia/Shanghai",
+  "news_count": 5,
+  "items": [
+    {
+      "source_name": "新华社",
+      "source_url": "https://www.xinhuanet.com",
+      "title": "A 股大涨",
+      "narration": "欢迎聆听财经新闻。今日 A 股指数上涨百分之三点五。成交量创三个月新高。",
+      "image_keywords": ["股票", "K 线图"],
+      "published_at": null,
+      "summary": null,
+      "image_urls": []
+    },
+    {
+      "source_name": "财新",
+      "source_url": "https://www.caijing.com",
+      "title": "CPI 数据发布",
+      "narration": "统计局发布 CPI 报告。同比上涨百分之六点二。环比上涨百分之零点三。",
+      "image_keywords": ["CPI", "经济指标"],
+      "published_at": null,
+      "summary": null,
+      "image_urls": []
+    },
+    {
+      "source_name": "彭博社",
+      "source_url": "https://www.bloomberg.com",
+      "title": "美联储政策",
+      "narration": "美联储今日宣布维持利率不变。下一次议息会议将在三个月后召开。",
+      "image_keywords": ["美联储", "美元"],
+      "published_at": null,
+      "summary": null,
+      "image_urls": []
+    },
+    {
+      "source_name": "华尔街日报",
+      "source_url": "https://www.wsj.com",
+      "title": "科技股表现",
+      "narration": "纳斯达克指数收于 19845.0 点。人工智能板块领涨。涨幅超过百分之三点八。",
+      "image_keywords": ["科技股", "NASDAQ"],
+      "published_at": null,
+      "summary": null,
+      "image_urls": []
+    },
+    {
+      "source_name": "金十数据",
+      "source_url": "https://www.jin10.com",
+      "title": "汇率波动",
+      "narration": "美元指数下跌至 103.2。人民币对美元中间价下调百分之零点一。约为 7.25。",
+      "image_keywords": ["汇率", "人民币"],
+      "published_at": null,
+      "summary": null,
+      "image_urls": []
+    }
+  ]
+}

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+  <channel>
+    <title>示例重复源</title>
+    <item>
+      <title>链接重复但标题不同</title>
+      <link>https://example.com/news/start/?ref=homepage&amp;UTM_MEDIUM=rss&amp;id=1</link>
+      <pubDate>Tue, 22 Dec 2026 01:00:00 +0800</pubDate>
+      <description>这条应被 URL 去重丢掉</description>
+    </item>
+    <item>
+      <title>边界终点应保留！</title>
+      <link>https://example.com/news/end-dup</link>
+      <pubDate>Tue, 22 Dec 2026 10:00:00 +0800</pubDate>
+      <description>这条应被标题去重丢掉</description>
+    </item>
+    <item>
+      <title>独立新闻：航运指数回落</title>
+      <link>https://example.com/news/unique/?spm=a.b.c&amp;ref=tw</link>
+      <pubDate>2026-12-22T12:00:00+08:00</pubDate>
+      <description>独立摘要</description>
+    </item>
+  </channel>
+</rss>
